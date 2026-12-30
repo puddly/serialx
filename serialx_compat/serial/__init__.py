@@ -14,6 +14,8 @@ if importlib.util.find_spec("serial.serialcli"):
 from importlib.metadata import version
 from typing import Any
 
+from typing_extensions import Self
+
 from serialx import (
     CR,
     EIGHTBITS,
@@ -83,9 +85,26 @@ class CompatSerial(SerialxSerial):
     """Compatibility base class, maintaining runtime-compatibility with pyserial."""
 
     def __init__(
-        self, *args: Any, _wrap_exceptions: bool = True, **kwargs: Any
+        self,
+        *args: Any,
+        do_not_open: bool | None = None,
+        _wrap_exceptions: bool = True,
+        **kwargs: Any,
     ) -> None:
-        super().__init__(*args, _wrap_exceptions=_wrap_exceptions, **kwargs)
+        """Initialize the serial port, opening it if a port was given."""
+        super().__init__(
+            *args, do_not_open=do_not_open, _wrap_exceptions=_wrap_exceptions, **kwargs
+        )
+
+        if self._path is not None and not do_not_open:
+            self.open()
+
+    def __enter__(self) -> Self:
+        """Enter context manager, opening the port unless it already is."""
+        if not self.is_open:
+            self.open()
+
+        return self
 
     @classmethod
     def from_url(cls, url: str, *args: Any, **kwargs: Any) -> BaseSerial:
